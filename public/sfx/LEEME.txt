@@ -1,0 +1,12 @@
+Sonidos del juego. Poné acá los archivos (mp3, ogg o wav) con estos nombres y el juego los usa solo;
+los que falten se siguen sintetizando. Varias versiones del mismo sonido: disparo.mp3, disparo_2.mp3...
+
+motor_bajo, motor_alto   loops del motor (opcionales: motor_bajo_6cil, motor_alto_8cil... o por auto: motor_bajo_chevy)
+derrape                  loop del chirrido de cubiertas
+disparo, impacto, choque, explosion, petardeo, nitro, mina, moneda, item,
+semaforo, largada, click, compra, error
+lluvia (loop de fondo con pista mojada), trueno, charco
+de los jefes: aviso (va a tirar las minas), bocina y embestida, volantazo, coraza (se le prende) y lata (le pegan
+con la coraza puesta), mira (te apunta con las balas que doblan)
+
+Qué pedir y cómo: assets_nuevos/PEDIDO_SONIDOS.md

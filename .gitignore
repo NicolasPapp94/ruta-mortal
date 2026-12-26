@@ -1,0 +1,31 @@
+# Dependencias: se instalan con "npm install"
+node_modules/
+
+# Claves y datos de cada uno: no se suben nunca
+.env
+.env.*
+!.env.example
+scripts/deploy.config.ps1
+*.key
+*.pem
+*.ppk
+
+# Carreras grabadas: las crea el juego solo mientras jugás
+/registros/
+
+# Logs, temporales y paquetes
+*.log
+*.tmp
+*.bak
+*.tgz
+
+# Sistema operativo y editores
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+*.swp
+
+# Configuración local de Claude Code
+.claude/settings.local.json

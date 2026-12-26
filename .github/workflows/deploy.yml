@@ -1,0 +1,57 @@
+# Chequea el código y, si está todo bien, lo sube al servidor de Oracle.
+# Solo corre a mano (pestaña Actions -> "Deploy a Oracle" -> Run workflow): subir cambios a main no publica nada.
+# Secrets necesarios (GitHub → Settings → Secrets and variables → Actions):
+#   ORACLE_HOST     IP pública del servidor
+#   ORACLE_USER     usuario SSH (ubuntu u opc)
+#   ORACLE_SSH_KEY  contenido de la clave privada SSH
+name: Deploy a Oracle
+
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci --no-audit --no-fund
+      - run: npm run check
+
+  deploy:
+    needs: check
+    runs-on: ubuntu-latest
+    env:
+      APP_DIR: /opt/ruta-mortal
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configurar SSH
+        env:
+          SSH_KEY: ${{ secrets.ORACLE_SSH_KEY }}
+          HOST: ${{ secrets.ORACLE_HOST }}
+        run: |
+          mkdir -p ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/id_deploy
+          chmod 600 ~/.ssh/id_deploy
+          ssh-keyscan -H "$HOST" >> ~/.ssh/known_hosts
+
+      - name: Subir y reiniciar
+        env:
+          HOST: ${{ secrets.ORACLE_HOST }}
+          DEPLOY_USER: ${{ secrets.ORACLE_USER }}
+        run: |
+          tar czf - --exclude=.git --exclude=node_modules . | ssh -i ~/.ssh/id_deploy "$DEPLOY_USER@$HOST" \
+            "set -e; rm -rf /tmp/rm-release; mkdir -p /tmp/rm-release; tar xzf - -C /tmp/rm-release; \
+             rsync -a --delete --exclude .env /tmp/rm-release/ $APP_DIR/; bash $APP_DIR/deploy/update.sh"
+
+      - name: Chequear que responde
+        env:
+          HOST: ${{ secrets.ORACLE_HOST }}
+        run: curl -fsS --retry 5 --retry-delay 3 "http://$HOST/health"

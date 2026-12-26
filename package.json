@@ -1,0 +1,19 @@
+{
+  "name": "ruta-mortal",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Rally de combate 2D con autos clásicos argentinos. Carrera profesional y Grand Prix multijugador.",
+  "type": "module",
+  "main": "server/index.js",
+  "scripts": {
+    "start": "node server/index.js",
+    "dev": "node --watch server/index.js",
+    "check": "node scripts/check.mjs"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "ws": "^8.18.0"
+  }
+}

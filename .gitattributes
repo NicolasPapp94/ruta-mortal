@@ -1,0 +1,10 @@
+# El texto va siempre con saltos de línea LF, también en Windows
+* text=auto eol=lf
+*.ps1 text eol=crlf
+
+# Imágenes y sonidos: git los guarda tal cual
+*.png binary
+*.webp binary
+*.mp3 binary
+*.ogg binary
+*.wav binary

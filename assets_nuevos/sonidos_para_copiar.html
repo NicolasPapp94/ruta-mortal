@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ruta Mortal · Sonidos para ElevenLabs</title>
+<style>
+  :root { --bg: #17120e; --panel: #241c16; --line: #3a2e24; --text: #f3e9dc; --muted: #b9a998; --gold: #f2b636; --red: #e63946; --green: #2fbf71; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.45 system-ui, "Segoe UI", sans-serif; }
+  main { max-width: 860px; margin: 0 auto; padding: 24px 16px 60px; }
+  h1 { margin: 0 0 4px; font-size: 26px; color: var(--gold); }
+  h2 { margin: 28px 0 10px; font-size: 18px; color: var(--gold); }
+  p { margin: 6px 0; color: var(--muted); }
+  ol { margin: 8px 0 0; padding-left: 20px; color: var(--muted); }
+  ol b { color: var(--text); }
+  .bar { position: sticky; top: 0; z-index: 2; background: var(--bg); padding: 10px 0; border-bottom: 1px solid var(--line); display: flex; align-items: center; gap: 12px; }
+  .prog { flex: 1; height: 10px; background: var(--line); border-radius: 6px; overflow: hidden; }
+  .prog i { display: block; height: 100%; width: 0; background: var(--green); transition: width .2s; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px; margin: 10px 0; }
+  .card.done { opacity: .5; }
+  .top { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .name { font: 700 18px ui-monospace, Consolas, monospace; }
+  .tag { font-size: 12px; padding: 2px 8px; border-radius: 20px; background: var(--line); color: var(--text); }
+  .tag.loop { background: #1f4d7a; }
+  .for { font-size: 13px; color: var(--muted); }
+  .spacer { flex: 1; }
+  label.ok { display: flex; align-items: center; gap: 6px; cursor: pointer; color: var(--muted); font-size: 14px; }
+  label.ok input { width: 18px; height: 18px; accent-color: var(--green); }
+  .prompt { margin: 10px 0; padding: 10px 12px; background: #120e0b; border-radius: 8px; font-size: 14px; color: #e8dccd; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  button { font: 600 14px system-ui, sans-serif; border: 0; border-radius: 8px; padding: 9px 14px; cursor: pointer; background: var(--red); color: #fff; }
+  button.alt { background: var(--line); color: var(--text); padding: 6px 10px; font: 600 13px ui-monospace, Consolas, monospace; }
+  button.copied { background: var(--green) !important; color: #fff !important; }
+  .hint { font-size: 13px; color: var(--muted); }
+  .toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: var(--green); color: #fff; padding: 10px 18px; border-radius: 8px; font-weight: 600; opacity: 0; transition: opacity .2s; pointer-events: none; }
+  .toast.show { opacity: 1; }
+  a { color: var(--gold); }
+</style>
+</head>
+<body>
+<main>
+  <h1>Sonidos para Ruta Mortal</h1>
+  <p>Todo lo que hay que pedirle a ElevenLabs, con botones para copiar.</p>
+  <ol>
+    <li>Abrí <b>ElevenLabs → Sound Effects</b> en otra pestaña.</li>
+    <li>Tocá <b>Copiar descripción</b> y pegala allá (Ctrl+V).</li>
+    <li>Poné la <b>duración</b> que dice la tarjeta. Si dice <b>LOOP</b>, activá la opción Loop.</li>
+    <li>Generá. Si no te gusta, generá de nuevo: cada intento sale distinto.</li>
+    <li>Bajá el MP3 y renombralo con el nombre de la tarjeta (el botón con el nombre lo copia).
+      Si pide varias versiones, usá un nombre distinto para cada una.</li>
+    <li>Marcá <b>Listo</b>. Cuando termines, poné todos en <b>Downloads/Sonidos_Ruta</b> y avisale a Claude.</li>
+  </ol>
+  <div class="bar"><span id="count">0 de 0</span><div class="prog"><i id="fill"></i></div></div>
+  <div id="list"></div>
+</main>
+<div class="toast" id="toast">Copiado</div>
+<script>
+const SOUNDS = [
+  ['Lista 1 · lo que más se nota', [
+    { id: 'motor_bajo', dur: '4 s', loop: true, prompt: 'Steady idle of a small 1980s four-cylinder car engine at low RPM, around 1500 RPM, recorded close to the exhaust, constant pitch, no revving, no gear changes, no other sounds.' },
+    { id: 'motor_alto', dur: '4 s', loop: true, prompt: 'Small four-cylinder rally car engine held at a steady high RPM, around 4500 RPM, aggressive raspy exhaust, constant pitch, no revving up or down, no gear changes, no other sounds.' },
+    { id: 'disparo', n: 3, dur: '0,5 s', prompt: 'Single gunshot from a heavy machine gun mounted on a car, punchy and dry, sharp crack with a deep thump, very short tail, no echo, no shell casings.' },
+    { id: 'impacto', n: 3, dur: '0,5 s', prompt: 'Bullet hitting the metal body of a car, sharp metallic ping and clank, very short and dry.' },
+    { id: 'choque', n: 3, dur: '1 s', prompt: 'Two cars colliding at medium speed, crunching sheet metal and a heavy thud, short, no breaking glass, no voices.' },
+    { id: 'explosion', n: 2, dur: '2,5 s', prompt: 'Car exploding, powerful blast with a deep boom, flying metal debris and fire crackle, short tail.' },
+  ]],
+  ['Lista 2 · terminaciones', [
+    { id: 'derrape', dur: '3 s', loop: true, prompt: 'Continuous tire screech of a car sliding sideways on asphalt, steady intensity, no engine sound.' },
+    { id: 'nitro', dur: '1,5 s', prompt: 'Nitrous oxide boost on a race car, sharp pressurized whoosh that rises in intensity.' },
+    { id: 'petardeo', n: 3, dur: '0,5 s', prompt: 'Single loud exhaust backfire pop from a race car, sharp crack, very short.' },
+    { id: 'mina', dur: '0,7 s', prompt: 'Heavy metal disc dropped on asphalt, metallic clank followed by a short electronic arming beep.' },
+    { id: 'moneda', dur: '0,5 s', prompt: 'Arcade coin pickup sound, bright and short, classic video game style.' },
+    { id: 'item', dur: '0,8 s', prompt: 'Arcade power-up pickup, short rising chime, classic video game style.' },
+    { id: 'semaforo', dur: '0,4 s', prompt: 'Race start countdown beep, single short electronic tone.' },
+    { id: 'largada', dur: '1 s', prompt: 'Race start "go" signal, one long high electronic beep.' },
+    { id: 'click', dur: '0,2 s', prompt: 'Soft user interface button click.' },
+    { id: 'compra', dur: '0,8 s', prompt: 'Old mechanical cash register "cha-ching".' },
+    { id: 'error', dur: '0,4 s', prompt: 'Short low buzzer for an invalid action.' },
+  ]],
+  ['Opcional · que cada auto suene a lo suyo', [
+    { id: 'motor_bajo_6cil', for: 'Falcon, Torino, Valiant', dur: '4 s', loop: true, prompt: 'Steady idle of a 1970s American straight-six sedan engine at low RPM, around 1500 RPM, smooth deep exhaust, constant pitch, no revving, no other sounds.' },
+    { id: 'motor_alto_6cil', for: 'Falcon, Torino, Valiant', dur: '4 s', loop: true, prompt: '1970s straight-six sedan engine held at a steady high RPM, around 4500 RPM, strong smooth exhaust, constant pitch, no revving up or down, no other sounds.' },
+    { id: 'motor_bajo_8cil', for: 'Chevy', dur: '4 s', loop: true, prompt: 'Steady idle of a 1970s V8 muscle car at low RPM, around 1500 RPM, deep lumpy rumble, constant pitch, no revving, no other sounds.' },
+    { id: 'motor_alto_8cil', for: 'Chevy', dur: '4 s', loop: true, prompt: '1970s V8 muscle car engine held at a steady high RPM, around 4500 RPM, loud roaring exhaust, constant pitch, no revving up or down, no other sounds.' },
+  ]],
+];
+
+const KEY = 'rm.sonidos.listos';
+let done = {};
+try { done = JSON.parse(localStorage.getItem(KEY)) || {}; } catch {}
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(done)); } catch {} };
+const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+async function copy(text, btn) {
+  try { await navigator.clipboard.writeText(text); }
+  catch {
+    const ta = document.createElement('textarea');
+    ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.append(ta); ta.select(); document.execCommand('copy'); ta.remove();
+  }
+  const t = document.getElementById('toast');
+  t.textContent = 'Copiado: ' + (text.length > 40 ? 'la descripción' : text);
+  t.classList.add('show');
+  clearTimeout(copy.t); copy.t = setTimeout(() => t.classList.remove('show'), 1200);
+  if (btn) { btn.classList.add('copied'); setTimeout(() => btn.classList.remove('copied'), 900); }
+}
+
+function render() {
+  const list = document.getElementById('list');
+  let html = '';
+  for (const [title, items] of SOUNDS) {
+    html += `<h2>${esc(title)}</h2>`;
+    for (const s of items) {
+      const names = s.n ? [s.id, ...Array.from({ length: s.n - 1 }, (_, i) => `${s.id}_${i + 2}`)] : [s.id];
+      html += `<div class="card${done[s.id] ? ' done' : ''}" data-id="${s.id}">
+        <div class="top">
+          <span class="name">${s.id}</span>
+          <span class="tag">${s.dur}</span>
+          ${s.loop ? '<span class="tag loop">LOOP</span>' : ''}
+          ${s.n ? `<span class="tag">${s.n} versiones</span>` : ''}
+          ${s.for ? `<span class="for">para ${esc(s.for)}</span>` : ''}
+          <span class="spacer"></span>
+          <label class="ok"><input type="checkbox" ${done[s.id] ? 'checked' : ''} data-done="${s.id}"> Listo</label>
+        </div>
+        <div class="prompt">${esc(s.prompt)}</div>
+        <div class="row">
+          <button data-copy="${esc(s.prompt)}">Copiar descripción</button>
+          <span class="hint">Nombre${names.length > 1 ? 's' : ''} del archivo:</span>
+          ${names.map((n) => `<button class="alt" data-copy="${n}">${n}.mp3</button>`).join('')}
+        </div>
+      </div>`;
+    }
+  }
+  list.innerHTML = html;
+  const all = SOUNDS.flatMap(([, it]) => it);
+  const n = all.filter((s) => done[s.id]).length;
+  document.getElementById('count').textContent = `${n} de ${all.length} listos`;
+  document.getElementById('fill').style.width = `${(n / all.length) * 100}%`;
+}
+
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('button[data-copy]');
+  if (b) copy(b.dataset.copy, b);
+});
+document.addEventListener('change', (e) => {
+  const id = e.target.dataset.done;
+  if (!id) return;
+  if (e.target.checked) done[id] = true; else delete done[id];
+  save(); render();
+});
+render();
+</script>
+</body>
+</html>
